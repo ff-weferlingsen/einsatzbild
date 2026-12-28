@@ -976,11 +976,11 @@ async function encodeWebCodecs(fkey, onProgress, R = 1) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
   const F = FORMATS[fkey]; const { fps, seconds } = VID; const n = fps * seconds;
   const VW = F.w * R, VH = F.h * R;
-  /* H.264 High profile; UHD needs level 5.1/5.2, Full HD level 4.0/4.2 */
-  const codecs = R === 2 ? ['avc1.640033', 'avc1.640034', 'avc1.4D0033', 'avc1.4D0034'] : ['avc1.640028', 'avc1.4D0028', 'avc1.42E028', 'avc1.640032'];
+  /* H.264 High profile at a very high bitrate (visually lossless): UHD level 5.1/5.2, Full HD level 4.2 */
+  const codecs = R === 2 ? ['avc1.640033', 'avc1.640034', 'avc1.4D0033', 'avc1.4D0034'] : ['avc1.64002A', 'avc1.4D002A', 'avc1.640032', 'avc1.42E02A'];
   let config = null;
   for (const codec of codecs) {
-    const cfg = { codec, width: VW, height: VH, bitrate: R === 2 ? 40_000_000 : 12_000_000, framerate: fps, avc: { format: 'avc' } };
+    const cfg = { codec, width: VW, height: VH, bitrate: R === 2 ? 80_000_000 : 30_000_000, framerate: fps, avc: { format: 'avc' } };
     try { const s = await VideoEncoder.isConfigSupported(cfg); if (s && s.supported) { config = cfg; break; } } catch (e) { /* try next */ }
   }
   if (!config) return null;
@@ -1019,7 +1019,7 @@ async function encodeRecorder(fkey, onProgress) {
   if (!mime) return null;
   const F = FORMATS[fkey]; const c = document.createElement('canvas'); c.width = F.w; c.height = F.h; const ctx = c.getContext('2d');
   drawScene(ctx, fkey, 0, 'video');
-  const stream = c.captureStream(VID.fps); const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
+  const stream = c.captureStream(VID.fps); const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 30_000_000 });
   const parts = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
   const done = new Promise((r) => { rec.onstop = r; });
   rec.start(250); const start = performance.now();
